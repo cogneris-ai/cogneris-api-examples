@@ -555,6 +555,7 @@ test("packaged cogneris binary enforces configuration without stdout or stack tr
 
 test("installed binary handles success, API and application failures, and broken stdout without reflection", async (context) => {
   const apiKey = "xtkt_live_TEST_ONLY_BINARY_SENTINEL";
+  const sandboxKey = "xtkt_test_TEST_ONLY_BINARY_SENTINEL";
   const serverDetail = "binary-server-detail-sentinel";
   const resultBody = "binary-result-body-sentinel";
   const document = "binary-private-document-sentinel";
@@ -573,6 +574,9 @@ test("installed binary handles success, API and application failures, and broken
       json(response, 200, serviceEnvelope(200, { jobId: "success-job", operation: "Extraction", status: "Succeeded" }));
     } else if (request.url === "/api/v1/document-jobs/failure-job") {
       json(response, 500, { code: apiKey, title: serverDetail });
+    } else if (request.url === "/Document/extraction" && request.headers.authorization === `Bearer ${sandboxKey}`) {
+      response.writeHead(403, { "Content-Type": "application/problem+json" });
+      response.end(JSON.stringify({ code: "environment.sandbox_route_unavailable", detail: sandboxKey }));
     } else if (request.url === "/Document/extraction") {
       json(response, 200, {
         hasErrors: true,
@@ -622,10 +626,10 @@ Module._load = function(request, parent, isMain) {
     NODE_OPTIONS: `--require=${preloadPath}`,
     TEST_COGNERIS_BASE_URL: baseUrl,
   };
-  const runBinary = (argumentsList) => new Promise((resolve, reject) => {
+  const runBinary = (argumentsList, key = apiKey) => new Promise((resolve, reject) => {
     const child = spawn(bin, argumentsList, {
       cwd: consumerDirectory,
-      env: childEnvironment,
+      env: { ...childEnvironment, COGNERIS_API_KEY: key },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
@@ -657,6 +661,13 @@ Module._load = function(request, parent, isMain) {
 
   const filePath = path.join(consumerDirectory, fileName);
   await writeFile(filePath, document);
+  const sandboxFailure = await runBinary(["extract", filePath], sandboxKey);
+  assert.equal(sandboxFailure.status, 1);
+  assert.equal(sandboxFailure.stdout, "");
+  assert.match(sandboxFailure.stderr, /sandbox key \(HTTP 403\)/);
+  assert.match(sandboxFailure.stderr, /cogneris jobs submit --operation Extraction/);
+  assert.equal(sandboxFailure.stderr.includes(sandboxKey), false);
+
   const applicationFailure = await runBinary(["extract", filePath]);
   assert.equal(applicationFailure.status, 1);
   assert.equal(applicationFailure.stdout, "");

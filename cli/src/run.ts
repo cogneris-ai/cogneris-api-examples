@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import {
+  CognerisApiError,
   CognerisClient,
   CognerisError,
   type CognerisClientOptions,
@@ -198,7 +199,18 @@ export async function _runCliForTesting(
     const apiKey = requireApiKey(dependencies.env.COGNERIS_API_KEY);
     const createClient = dependencies._createClientForTesting ??
       ((options: CognerisClientOptions) => new CognerisClient(options));
-    const result = await runCommand(createClient({ apiKey, region }), command);
+    const result = await runCommand(createClient({ apiKey, region }), command).catch((error: unknown) => {
+      if (
+        command.kind === 'extract' && apiKey.startsWith('xtkt_test_') &&
+        error instanceof CognerisApiError && error.status === 403
+      ) {
+        throw new CognerisError(
+          'Cogneris API refused synchronous extraction with a sandbox key (HTTP 403). ' +
+          'Upload the file to /api/v1/artifacts, then use cogneris jobs submit --operation Extraction.',
+        );
+      }
+      throw error;
+    });
     dependencies.io.stdout.write(`${JSON.stringify(result)}\n`);
     return 0;
   } catch (error) {
