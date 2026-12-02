@@ -14,6 +14,9 @@ import {
   type Envelope,
 } from '@cogneris-ai/document-ai-sdk';
 
+const SANDBOX_EXTRACTION_HINT = `Cogneris API refused synchronous extraction with a sandbox key (HTTP 403). Upload the file to /api/v1/artifacts, then run:
+  cogneris [--region us|eu] jobs submit --operation Extraction --input-reference <reference>`;
+
 const USAGE = `Usage:
   cogneris [--region us|eu] extract <file>
   cogneris [--region us|eu] jobs submit --operation <operation> --input-reference <reference>
@@ -204,10 +207,7 @@ export async function _runCliForTesting(
         command.kind === 'extract' && apiKey.startsWith('xtkt_test_') &&
         error instanceof CognerisApiError && error.status === 403
       ) {
-        throw new CognerisError(
-          'Cogneris API refused synchronous extraction with a sandbox key (HTTP 403). ' +
-          'Upload the file to /api/v1/artifacts, then use cogneris jobs submit --operation Extraction.',
-        );
+        throw new CognerisError(SANDBOX_EXTRACTION_HINT);
       }
       throw error;
     });
