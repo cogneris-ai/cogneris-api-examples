@@ -347,6 +347,59 @@ base-URL option. Success is JSON on stdout. Configuration/usage failures exit
 contract response fields, so treat it as sensitive unless you reduce it to a
 safe status summary before sharing it.
 
+### First result with a sandbox key
+
+Install the published CLI as shown under [Package availability](#package-availability).
+From that consumer directory, export a temporary sandbox key as `COGNERIS_API_KEY`,
+export `COGNERIS_REGION` with the tenant's region, and use a synthetic `document.pdf`.
+The shell example needs `curl` and `jq`. The public artifact routes handle file
+transfer, and the CLI handles job submission and polling.
+
+```bash
+(
+  set -euo pipefail
+  case "${COGNERIS_REGION:-eu}" in
+    eu) api=https://api-eu.cogneris.ai ;;
+    us) api=https://api-us.cogneris.ai ;;
+    *) printf 'Set COGNERIS_REGION to eu or us.\n' >&2; exit 2 ;;
+  esac
+  case "${COGNERIS_API_KEY:-}" in
+    xtkt_test_?*) ;;
+    *) printf 'Set COGNERIS_API_KEY to an active sandbox key.\n' >&2; exit 2 ;;
+  esac
+
+  api_call() {
+    printf 'Authorization: Bearer %s\n' "$COGNERIS_API_KEY" |
+      curl --silent --show-error --fail --max-time 120 --header @- "$@"
+  }
+
+  cli=./node_modules/.bin/cogneris
+  input_reference=$(api_call --form 'file=@document.pdf;type=application/pdf' \
+    "$api/api/v1/artifacts" | jq -er '.data.reference')
+  job_id=$("$cli" jobs submit --operation Extraction --input-reference "$input_reference" |
+    jq -er '.jobId')
+  output_reference=$("$cli" jobs wait "$job_id" | jq -er '.outputReference')
+  (umask 077; set -o noclobber; api_call --get --data-urlencode "reference=$output_reference" \
+    "$api/api/v1/artifacts/content" > result.json)
+  printf 'Downloaded result.json for job %s\n' "$job_id"
+)
+```
+
+The CLI uses bounded polling and exits with an error if the job fails or the
+wait limit is reached. A successful download is saved to `result.json`. The
+example refuses to overwrite an existing file.
+
+Use `Extraction` without a template ID with this sandbox key. A synchronous
+CLI `extract` call with the same key receives HTTP `403` with the API code
+`environment.sandbox_route_unavailable`. Use the asynchronous flow above, or
+use a production key if you intend to run synchronous extraction. Sandbox jobs
+do not consume credits or production quota.
+
+Revoke the temporary key in **Vision → Developers → API Keys** after the test.
+With the revoked key still in `COGNERIS_API_KEY`, run
+`./node_modules/.bin/cogneris jobs get <job-id>` with the ID printed above.
+Verify that it fails with HTTP `401`, then unset `COGNERIS_API_KEY`.
+
 ## Responses and errors
 
 Successful synchronous document calls return an `Envelope`: `data` is the
@@ -401,9 +454,9 @@ response, exception context, document, or credential.
 - The maximum is 10 MB per file except `/Document/split`, which accepts 32 MB.
 - There is no fetch-by-URL upload: synchronous documents travel in the request
   body. Asynchronous submission takes the `artifact://` reference that
-  `POST /api/v1/artifacts` returns; the generated SDKs expose it as the
-  Artifacts API (`uploadArtifact`/`upload_artifact`), not as a `CognerisClient`
-  helper.
+  `POST /api/v1/artifacts` returns. The generated SDKs expose the Artifacts API
+  in all four languages, and TypeScript and Python also provide
+  `CognerisClient` helpers.
 - One fixed-window limit covers the contract: 50 requests per API key per
   1-minute window. Excess requests return HTTP 429.
 - Schema is selected by tenant configuration and the document itself. There is
