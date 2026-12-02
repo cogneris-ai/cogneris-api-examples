@@ -665,7 +665,7 @@ Module._load = function(request, parent, isMain) {
   assert.equal(sandboxFailure.status, 1);
   assert.equal(sandboxFailure.stdout, "");
   assert.match(sandboxFailure.stderr, /sandbox key \(HTTP 403\)/);
-  assert.match(sandboxFailure.stderr, /cogneris jobs submit --operation Extraction/);
+  assert.match(sandboxFailure.stderr, /\n  cogneris \[--region us\|eu\] jobs submit --operation Extraction --input-reference <reference>/);
   assert.equal(sandboxFailure.stderr.includes(sandboxKey), false);
 
   const applicationFailure = await runBinary(["extract", filePath]);
