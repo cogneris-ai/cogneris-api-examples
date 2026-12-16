@@ -4,12 +4,12 @@ The TypeScript SDK (`@cogneris-ai/document-ai-sdk`), Python SDK
 (`cogneris-document-ai-sdk`), C# SDK (`Cogneris.DocumentAI`), Java SDK
 (`ai.cogneris:cogneris-document-ai-sdk`), and TypeScript CLI
 (`@cogneris-ai/document-ai-cli`) use Semantic Versioning. Their committed source
-version is `1.0.0`; this does not mean that `1.0.0` has been published. Public
+version is `1.0.1`; this does not mean that `1.0.1` has been published. Public
 registry versions prior to this source release and their verification evidence
 are recorded in [SUPPORT.md](SUPPORT.md). The Java
 [ai.cogneris:cogneris-document-ai-sdk:0.1.0](https://repo.maven.apache.org/maven2/ai/cogneris/cogneris-document-ai-sdk/0.1.0/)
 was published on Maven Central with public artifact integrity, PGP signatures,
-and Java 17 installation verified on 2026-09-21. `1.0.0` is currently
+and Java 17 installation verified on 2026-09-21. `1.0.1` is currently
 unpublished. A package version or local artifact alone does not prove registry
 availability.
 
@@ -35,7 +35,7 @@ regenerate/check all four SDKs.
 
 ## Release notes
 
-### 1.0.0
+### 1.0.1
 
 The unpublished source release also includes the optional nullable applied
 extraction `templateId` and asynchronous job `templateVersion` from the merged
@@ -71,15 +71,15 @@ states. New submissions still begin as `Queued`; idempotent replays return the
 original job's current status and expose `replayed` to identify the replay.
 
 All five package families (TypeScript SDK, Python SDK, C# SDK, Java SDK, and
-TypeScript CLI) are versioned `1.0.0`. The CLI pins its SDK dependency to
-`1.0.0`. These are committed source artifacts; publication remains subject to
+TypeScript CLI) are versioned `1.0.1`. The CLI pins its SDK dependency to
+`1.0.1`. These are committed source artifacts; publication remains subject to
 the separate release workflow and owner gates in [RELEASING.md](RELEASING.md).
 
 ### 0.2.0 (compatibility summary corrected)
 
 Generated from OpenAPI contract `2026-09-28`. Its original compatibility
 summary was incomplete: it removed a public type while carrying the minor version
-`0.2.0`. The current coordinated source version is `1.0.0`; registry
+`0.2.0`. The current coordinated source version is `1.0.1`; registry
 availability for each family is tracked separately in [SUPPORT.md](SUPPORT.md).
 Other generated changes included two nullable widenings.
 `ProblemDetails.errors[].field` is now nullable (`string | null` in TypeScript,
@@ -87,7 +87,7 @@ Other generated changes included two nullable widenings.
 reads it under TypeScript `strictNullChecks` must handle `null`; C# and Java
 already exposed it as a nullable reference. `SubmitDocumentJobBody.template_id`
 was also widened to nullable. These changes and the type removal are documented
-in the `1.0.0` major compatibility notes.
+in the `1.0.1` major compatibility notes.
 
 - New Artifacts API in every SDK: `uploadArtifact` (`POST /api/v1/artifacts`)
   stores a job's input and returns the `artifact://` reference that job

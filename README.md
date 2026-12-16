@@ -67,13 +67,13 @@ only controlled status summaries and identifiers.
 
 ## Package availability
 
-The TypeScript SDK [@cogneris-ai/document-ai-sdk 1.0.0](https://www.npmjs.com/package/@cogneris-ai/document-ai-sdk/v/1.0.0)
-and CLI [@cogneris-ai/document-ai-cli 1.0.0](https://www.npmjs.com/package/@cogneris-ai/document-ai-cli/v/1.0.0)
+The TypeScript SDK [@cogneris-ai/document-ai-sdk 1.0.1](https://www.npmjs.com/package/@cogneris-ai/document-ai-sdk/v/1.0.1)
+and CLI [@cogneris-ai/document-ai-cli 1.0.1](https://www.npmjs.com/package/@cogneris-ai/document-ai-cli/v/1.0.1)
 are available on npm. Install them in your consumer project with Node.js
 >=20.0.0:
 
 ```bash
-npm install @cogneris-ai/document-ai-sdk@1.0.0 @cogneris-ai/document-ai-cli@1.0.0
+npm install @cogneris-ai/document-ai-sdk@1.0.1 @cogneris-ai/document-ai-cli@1.0.1
 ```
 
 The Java SDK [ai.cogneris:cogneris-document-ai-sdk:0.1.0](https://repo.maven.apache.org/maven2/ai/cogneris/cogneris-document-ai-sdk/0.1.0/)
@@ -90,11 +90,11 @@ on 2026-09-21. Add this dependency to your Maven project:
 </dependency>
 ```
 
-The Python SDK [cogneris-document-ai-sdk 1.0.0](https://pypi.org/project/cogneris-document-ai-sdk/1.0.0/)
+The Python SDK [cogneris-document-ai-sdk 1.0.1](https://pypi.org/project/cogneris-document-ai-sdk/1.0.1/)
 is available on PyPI for Python 3.9 and later, up to but excluding Python 4:
 
 ```bash
-python -m pip install cogneris-document-ai-sdk==1.0.0
+python -m pip install cogneris-document-ai-sdk==1.0.1
 ```
 
 The C# SDK [Cogneris.DocumentAI 0.1.0](https://www.nuget.org/packages/Cogneris.DocumentAI/0.1.0)
@@ -110,9 +110,9 @@ consumer result above remains the latest Java install evidence; a Java runtime
 was unavailable for a repeat install on this host.
 
 The committed source and the local build instructions below use version
-`1.0.0`, generated from OpenAPI contract `2026-10-30`. The
+`1.0.1`, generated from OpenAPI contract `2026-10-30`. The
 [release workflow record](RELEASING.md) tracks npm and PyPI publication. NuGet
-and Maven Central currently provide version `0.1.0`. Version `1.0.0` uses
+and Maven Central currently provide version `0.1.0`. Version `1.0.1` uses
 `DocumentJobStatus` for job submission status. See [VERSIONING.md](VERSIONING.md)
 for the migration from `DocumentJobSubmitStatus` and compatibility details.
 
@@ -143,7 +143,7 @@ npm pack ./cli --pack-destination "$COGNERIS_RELEASE"
 ```
 
 Set up the separate consumer project. This block installs both npm tarballs in
-one operation so the CLI's exact `1.0.0` SDK dependency is satisfied locally,
+one operation so the CLI's exact `1.0.1` SDK dependency is satisfied locally,
 installs the wheel into a consumer-local virtual environment, and copies the
 runnable examples to paths that exist in the consumer:
 
@@ -157,9 +157,9 @@ cp "$COGNERIS_CHECKOUT/examples/typescript/quickstart.mjs" "$COGNERIS_CONSUMER/e
 cp "$COGNERIS_CHECKOUT/examples/python/quickstart.py" "$COGNERIS_CONSUMER/examples/python/"
 cd "$COGNERIS_CONSUMER"
 test -f package.json || npm init --yes
-npm install "$COGNERIS_RELEASE/cogneris-ai-document-ai-sdk-1.0.0.tgz" "$COGNERIS_RELEASE/cogneris-ai-document-ai-cli-1.0.0.tgz"
+npm install "$COGNERIS_RELEASE/cogneris-ai-document-ai-sdk-1.0.1.tgz" "$COGNERIS_RELEASE/cogneris-ai-document-ai-cli-1.0.1.tgz"
 uv venv --python "${PYTHON_BIN:-python3}" .venv
-uv pip install --python .venv/bin/python "$COGNERIS_RELEASE/cogneris_document_ai_sdk-1.0.0-py3-none-any.whl"
+uv pip install --python .venv/bin/python "$COGNERIS_RELEASE/cogneris_document_ai_sdk-1.0.1-py3-none-any.whl"
 ```
 <!-- consumer-setup:end -->
 
@@ -222,7 +222,7 @@ client.close()
 
 ## .NET 8: local NuGet package
 
-`Cogneris.DocumentAI.1.0.0.nupkg` is an owner-provided local artifact targeting
+`Cogneris.DocumentAI.1.0.1.nupkg` is an owner-provided local artifact targeting
 `net8.0`. For the verified public release, see the NuGet.org link above. To
 use a local artifact instead, create a separate .NET 8
 consumer, copy the runnable example, add the package with the explicit local
@@ -233,7 +233,7 @@ mkdir -p "$COGNERIS_CONSUMER/dotnet"
 cd "$COGNERIS_CONSUMER/dotnet"
 dotnet new console --framework net8.0
 cp "$COGNERIS_CHECKOUT/examples/dotnet/Quickstart.cs" Program.cs
-dotnet add package Cogneris.DocumentAI --version 1.0.0 --source "$COGNERIS_RELEASE" --no-restore
+dotnet add package Cogneris.DocumentAI --version 1.0.1 --source "$COGNERIS_RELEASE" --no-restore
 dotnet restore --source "$COGNERIS_RELEASE" --source https://api.nuget.org/v3/index.json
 dotnet run -- extract /path/to/document.pdf
 ```
@@ -249,17 +249,17 @@ sanitized `CognerisApiException`, `CognerisTransportException`,
 
 ## Java 17: local Maven artifact
 
-Stage the exact `cogneris-document-ai-sdk-1.0.0.jar` and
-`cogneris-document-ai-sdk-1.0.0.pom` as one local Maven artifact. A full JDK 17
+Stage the exact `cogneris-document-ai-sdk-1.0.1.jar` and
+`cogneris-document-ai-sdk-1.0.1.pom` as one local Maven artifact. A full JDK 17
 with `javac` and Apache Maven 3.9 or newer are required; `jdk4py` is not a full
 compiler JDK on this host.
 
 ```bash
 export COGNERIS_MAVEN_REPOSITORY="$COGNERIS_CONSUMER/java/maven-repository"
-export COGNERIS_MAVEN_COORDINATES="$COGNERIS_MAVEN_REPOSITORY/ai/cogneris/cogneris-document-ai-sdk/1.0.0"
+export COGNERIS_MAVEN_COORDINATES="$COGNERIS_MAVEN_REPOSITORY/ai/cogneris/cogneris-document-ai-sdk/1.0.1"
 mkdir -p "$COGNERIS_MAVEN_COORDINATES"
-cp "$COGNERIS_RELEASE/cogneris-document-ai-sdk-1.0.0.jar" "$COGNERIS_MAVEN_COORDINATES/"
-cp "$COGNERIS_RELEASE/cogneris-document-ai-sdk-1.0.0.pom" "$COGNERIS_MAVEN_COORDINATES/"
+cp "$COGNERIS_RELEASE/cogneris-document-ai-sdk-1.0.1.jar" "$COGNERIS_MAVEN_COORDINATES/"
+cp "$COGNERIS_RELEASE/cogneris-document-ai-sdk-1.0.1.pom" "$COGNERIS_MAVEN_COORDINATES/"
 ```
 
 Create `$COGNERIS_CONSUMER/java/pom.xml` with the dependency bound to that
@@ -274,7 +274,7 @@ resolves from `COGNERIS_MAVEN_REPOSITORY`:
   <modelVersion>4.0.0</modelVersion>
   <groupId>example</groupId>
   <artifactId>cogneris-quickstart</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -289,7 +289,7 @@ resolves from `COGNERIS_MAVEN_REPOSITORY`:
     <dependency>
       <groupId>ai.cogneris</groupId>
       <artifactId>cogneris-document-ai-sdk</artifactId>
-      <version>1.0.0</version>
+      <version>1.0.1</version>
     </dependency>
   </dependencies>
 </project>
