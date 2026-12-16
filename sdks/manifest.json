@@ -41,11 +41,11 @@
   "packages": {
     "csharp": {
       "name": "Cogneris.DocumentAI",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "files": {
         "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
         "NOTICE": "f4b0c660565750ae4eeaaee38603f2874dc0bb3dd438af203148c937e7519cf9",
-        "README.md": "4371404e1ff44945fc68a0a8a17632d7ac8da6cc54ef78240e659234acbfc477",
+        "README.md": "0a01f8cc439ad5eb9090c7e23cbf1fb71def92ce463604403b13f07368b2ace7",
         "src/Cogneris.DocumentAI/Api/ArtifactsApi.cs": "e271962176a0f6ddd1df57509c751f4a326bea071cf574f2385e9da33e255950",
         "src/Cogneris.DocumentAI/Api/DocumentsApi.cs": "513b52417133957f2009eef60a7c1c18121b5cdda63f6e5237407da3bb8f29a5",
         "src/Cogneris.DocumentAI/Api/FraudVerificationApi.cs": "62325d14f94e29470271f20eb020f1ec8a282ca1bdcdfaba5a150a402bc02f06",
@@ -74,7 +74,7 @@
         "src/Cogneris.DocumentAI/Client/TokenBase.cs": "a3f7bdee51e957d6d8eb4d5bbed0e537598ae2833881da015ddc53095135e2df",
         "src/Cogneris.DocumentAI/Client/TokenContainer`1.cs": "0f8bfd706b02ef4c5c2ef8aae53bb133c9b2b8f17a3c198c2288372fd98a61ab",
         "src/Cogneris.DocumentAI/Client/TokenProvider`1.cs": "fe0e1967a026025019caa33b056a6ced34ce25180c0769fb5186970669253174",
-        "src/Cogneris.DocumentAI/Cogneris.DocumentAI.csproj": "ba8a475d5673db79694324255c33a9c6eda84dd9c2f3dc677c9d7b162cc7aae3",
+        "src/Cogneris.DocumentAI/Cogneris.DocumentAI.csproj": "770d9cc34cc19fde915e8bc68c7d2784a0e39bd13e778c5deafceeac1d3c656c",
         "src/Cogneris.DocumentAI/CognerisClient.cs": "31b339a40127cb73e765881af83b0cc522f58e388b1608d4e4275552e0b357a3",
         "src/Cogneris.DocumentAI/CognerisExceptions.cs": "4f1b9c8ec907ea960dd5d059e5277b620157f312c24abe04d9ab6dc30d82b285",
         "src/Cogneris.DocumentAI/Extensions/IHostBuilderExtensions.cs": "25f14848c56a5837cef629c3420d62dee0526ddd6e00cc66c0687cdbbc920f70",
@@ -138,9 +138,9 @@
     },
     "java": {
       "name": "ai.cogneris:cogneris-document-ai-sdk",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "files": {
-        "build.gradle": "a310d41a09d5679df0c7663a7f38985ab657b737ae33c628fb6c82c7f0b075c9",
+        "build.gradle": "ef91ee87d706c0af2d1b689e9ba6593baf99346791ae519a0c423f70960fe80d",
         "gradle/wrapper/gradle-wrapper.jar": "cb0da6751c2b753a16ac168bb354870ebb1e162e9083f116729cec9c781156b8",
         "gradle/wrapper/gradle-wrapper.properties": "5f23b090b2d8ba9b2affdacb735a892fe95e906ed05669a562d390fa6c3c67a7",
         "gradle.properties": "5b1ba6ab64d9629afbbf2a851ff460cd43acba63f1ab32f36822bb3dfbaef374",
@@ -148,8 +148,8 @@
         "gradlew.bat": "95e8ae8e8a256a2f066cdd745d56f7a3fc87aa058a2e4beb483300db7171bd1f",
         "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
         "NOTICE": "f4b0c660565750ae4eeaaee38603f2874dc0bb3dd438af203148c937e7519cf9",
-        "pom.xml": "967abc6fbf20bf4678b2b235661a3cf4fb59ddcc83a5d71cfbf55e5c2245c9c3",
-        "README.md": "95def3207926535aeee0a14faafae4f3165832ac22af3f694c14570c799cde18",
+        "pom.xml": "a4a7385826d333376dc3e3fb503dcb1a3a2fdcecabb8f11f9205cc812849f5c1",
+        "README.md": "cde2d0108d5cd094a3d2eb146800689fd2a341a1ef85a9700a168aefc325cc03",
         "settings.gradle": "ae626ed1e338312b81ddfc5efc61570e109ffb1c1f71b864b7c4f56b62f8e365",
         "src/main/AndroidManifest.xml": "d69604f63dc342c761749def4fea6544c2a31e3338fe95b46ee86851f036b6b5",
         "src/main/java/ai/cogneris/documentai/api/ArtifactsApi.java": "c9d5e09a536e12f5bc0cf897a83f2696b60e3141fa14b96e941db4e0b7f58796",
@@ -169,7 +169,7 @@
         "src/main/java/ai/cogneris/documentai/CognerisMaxAttemptsException.java": "f9f9c9e739967bab88baad452478b1e949d5dc27d071826429285fbf5f35ca52",
         "src/main/java/ai/cogneris/documentai/CognerisResponseException.java": "cb5b5e0ad6cb837a6c5a3c588939f826ff7a4f4bf0cdbf61d1f034b292ff4046",
         "src/main/java/ai/cogneris/documentai/CognerisTransportException.java": "6a4ea484a106d519c498c8366dc916473fe10cc42d7fa8dcae37e17743105bdd",
-        "src/main/java/ai/cogneris/documentai/Configuration.java": "f7d905b461b8125bfba1f399da33d3e0fec5019d18c0c8c5f70c98814f608769",
+        "src/main/java/ai/cogneris/documentai/Configuration.java": "1d95df0ceb5111866fd22d3a8bb51cac5a78c97524b7a7d01f6aca454164831a",
         "src/main/java/ai/cogneris/documentai/JSON.java": "25c10e861ee4770bf552c161ff321b31b8cf5c5c2f90c11a2b4ba1d61737cc98",
         "src/main/java/ai/cogneris/documentai/model/AbstractOpenApiSchema.java": "cec281f3a64a8e4f8c021bae3bb044c3bca408c35e015c8aa9c9f62110ad0f6f",
         "src/main/java/ai/cogneris/documentai/model/ApiError.java": "1bd78f3f54959421e53db347708cbcaeb1dbcd1ec7d036e5745c76bfeab8750b",
@@ -237,7 +237,7 @@
     },
     "python": {
       "name": "cogneris-document-ai-sdk",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "files": {
         ".gitignore": "4b066f97dab229a1cdf588f0690ac1b26a40725375d6eb1ff46a21cf5485560f",
         "CHANGELOG.md": "5bfad51455da58e9989fb0d8e38a9e879ad41875a0f7597e045da76f382c7d54",
@@ -356,17 +356,17 @@
         "cogneris_document_ai_sdk/types.py": "017e28af14194096addef66b82327e4d86f6b0d04bf24368f72a980d3fa7f32f",
         "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
         "NOTICE": "f4b0c660565750ae4eeaaee38603f2874dc0bb3dd438af203148c937e7519cf9",
-        "pyproject.toml": "6a251eda38051e9f5b427b775da89e4c16ae0c9f0a1c866ad0886e290a8b5d74",
-        "README.md": "c899e5eda06e327164cdf2efdd25fdbc82653d56d866b22e81420254ed2e0845"
+        "pyproject.toml": "23745a316aaadf61a22ce35401824cf9a21ea4b866ef467f14db123f5beacc91",
+        "README.md": "2ea441818a665ca570ac36d23f9598a91a0e131f603c35a67eefd02ba679918a"
       }
     },
     "typescript": {
       "name": "@cogneris-ai/document-ai-sdk",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "files": {
         "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
         "NOTICE": "f4b0c660565750ae4eeaaee38603f2874dc0bb3dd438af203148c937e7519cf9",
-        "package.json": "25d489ad1c94c77557c4ab4d1acf97a91d23cdb15be8d771318f79f9e47b0d5d",
+        "package.json": "e9bdcf3c6a3f74051c5983f3a933f6cf037f1f19f00479d27844b4ea9d9bcfac",
         "src/client/client.gen.ts": "8a17b0bf1540258734a128f176f6cb915c849b97d8064a613dba5ef8390e58d9",
         "src/client/index.ts": "949cc7333527c91928c32410c4a4a2dd2b90b99fe080eb8ce4505647852fbe1b",
         "src/client/types.gen.ts": "1a182888235bc21fa2efeb0409589ddf833317b8dd7db4855f198dfc1c47bb4a",

@@ -12,7 +12,7 @@ Actions provenance; future automated releases require the trusted publishers bel
 [cogneris-document-ai-sdk 0.1.0](https://pypi.org/project/cogneris-document-ai-sdk/0.1.0/)
 was published to PyPI through trusted publishing on 2026-09-21; its public wheel
 matched the CI artifact and passed all seven installed SDK checks.
-Version `1.0.0` of both npm packages and the Python SDK was published by
+Version `1.0.1` of both npm packages and the Python SDK was published by
 [release run 41255908905](https://github.com/cogneris-ai/cogneris-api-examples/actions/runs/41255908905)
 from commit `9dc8b41ccc59045d3c3d6f2f8da98386f510e93f`; both publication jobs
 succeeded. Public registry readback on 2026-11-17 confirmed all three versions.
@@ -51,17 +51,17 @@ without regenerating and checking the committed SDK output.
 
 `.github/workflows/release-sdks.yml` accepts only a manual `workflow_dispatch`.
 Supply the exact SemVer already committed in all five package families (currently
-`1.0.0`, without a `v` prefix). The default `dry_run: true` executes public
+`1.0.1`, without a `v` prefix). The default `dry_run: true` executes public
 validation scripts, builds the six package files below, installs those exact
 artifacts in fresh package-only consumers, and uploads them with a SHA-256
 manifest for 14 days:
 
-- `cogneris-ai-document-ai-sdk-1.0.0.tgz`
-- `cogneris-ai-document-ai-cli-1.0.0.tgz`
-- `cogneris_document_ai_sdk-1.0.0-py3-none-any.whl`
-- `Cogneris.DocumentAI.1.0.0.nupkg`
-- `cogneris-document-ai-sdk-1.0.0.jar`
-- `cogneris-document-ai-sdk-1.0.0.pom`
+- `cogneris-ai-document-ai-sdk-1.0.1.tgz`
+- `cogneris-ai-document-ai-cli-1.0.1.tgz`
+- `cogneris_document_ai_sdk-1.0.1-py3-none-any.whl`
+- `Cogneris.DocumentAI.1.0.1.nupkg`
+- `cogneris-document-ai-sdk-1.0.1.jar`
+- `cogneris-document-ai-sdk-1.0.1.pom`
 
 The Java JAR and its POM metadata sidecar are one package family, so the dry run
 produces exactly five package families and six package files.
@@ -111,10 +111,10 @@ An owner must complete these steps outside this workflow:
 
 The `registry` input selects `all` (default), `npm`, or `pypi`. Select only a
 registry where the exact release version is not yet published and its prerequisites
-are complete. Version `1.0.0` (OpenAPI contract `2026-10-30`) is already published
+are complete. Version `1.0.1` (OpenAPI contract `2026-10-30`) is already published
 to npm and PyPI: do not dispatch a real release (`dry_run: false`) for `0.1.0`
-or `1.0.0` to those registries. On 2026-11-17 the NuGet and Maven Central paths
-for `1.0.0` returned 404; their publication is separate and requires the owner
+or `1.0.1` to those registries. On 2026-11-17 the NuGet and Maven Central paths
+for `1.0.1` returned 404; their publication is separate and requires the owner
 gates above, including confirming Apache-2.0 authorization for the exact source
 commit and verifying the artifacts to be published. Dry-run validation remains
 supported. Use a single-registry selection for an owner-reviewed partial-release
@@ -142,9 +142,9 @@ Local artifact checks (no registry publication):
 
 ```bash
 release_root=$(mktemp -d)
-npm run pack:sdks -- --version 1.0.0 --output "$release_root/artifacts"
+npm run pack:sdks -- --version 1.0.1 --output "$release_root/artifacts"
 manifest_sha=$(shasum -a 256 "$release_root/artifacts/manifest.json" | cut -d ' ' -f 1)
-npm run verify:artifacts -- --version 1.0.0 --artifacts "$release_root/artifacts" \
+npm run verify:artifacts -- --version 1.0.1 --artifacts "$release_root/artifacts" \
   --manifest-sha256 "$manifest_sha" --source "$(git rev-parse HEAD)"
 npm run test:workflows
 ```
