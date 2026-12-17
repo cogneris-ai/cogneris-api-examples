@@ -152,6 +152,12 @@ def artifacts(version):
         f"cogneris-document-ai-sdk-{version}.jar": {
             "kind": "java-jar", "legal": True, "license": False,
         },
+        f"cogneris-document-ai-sdk-{version}-sources.jar": {
+            "kind": "java-sources-jar", "legal": False, "license": False,
+        },
+        f"cogneris-document-ai-sdk-{version}-javadoc.jar": {
+            "kind": "java-javadoc-jar", "legal": False, "license": False,
+        },
         f"cogneris-document-ai-sdk-{version}.pom": {
             "kind": "maven-pom", "name": "ai.cogneris:cogneris-document-ai-sdk",
             "legal": False, "license": True,
@@ -360,6 +366,17 @@ def package_metadata(file):
             return package
         if file.suffix == ".jar":
             package = {}
+            if file.name.endswith("-sources.jar"):
+                sources = [member for member in members
+                           if member.filename == "ai/cogneris/documentai/CognerisClient.java"]
+                require(len(sources) == 1 and not sources[0].is_dir(),
+                        "Java sources artifact is missing CognerisClient.java")
+                return package
+            if file.name.endswith("-javadoc.jar"):
+                index_files = [member for member in members if member.filename == "index.html"]
+                require(len(index_files) == 1 and not index_files[0].is_dir(),
+                        "Java Javadoc artifact is missing index.html")
+                return package
             for name in ("LICENSE", "NOTICE"):
                 member_name = f"META-INF/{name}"
                 legal = [member for member in members if member.filename == member_name]
@@ -611,12 +628,21 @@ def build(arguments):
         ], checkout, package_environment)
         package_environment["GRADLE_USER_HOME"] = str(temporary / "gradle-home")
         run(java_command(
-            checkout, "clean", "test", "jar", "generatePomFileForMavenPublication"
+            checkout, "clean", "test", "jar", "sourcesJar", "javadocJar",
+            "generatePomFileForMavenPublication",
         ), checkout, package_environment, diagnostic_context="java-build")
         java_build = checkout / "sdks/java/build"
         shutil.copyfile(
             java_build / f"libs/cogneris-document-ai-sdk-{arguments.version}.jar",
             staged / f"cogneris-document-ai-sdk-{arguments.version}.jar",
+        )
+        shutil.copyfile(
+            java_build / f"libs/cogneris-document-ai-sdk-{arguments.version}-sources.jar",
+            staged / f"cogneris-document-ai-sdk-{arguments.version}-sources.jar",
+        )
+        shutil.copyfile(
+            java_build / f"libs/cogneris-document-ai-sdk-{arguments.version}-javadoc.jar",
+            staged / f"cogneris-document-ai-sdk-{arguments.version}-javadoc.jar",
         )
         shutil.copyfile(
             java_build / "publications/maven/pom-default.xml",
@@ -725,9 +751,30 @@ def clean_install(arguments):
     print("Exact artifacts passed clean installation and all installed SDK/example loopback tests.")
 
 
+FORBIDDEN_CREDENTIAL_VARS = (
+    "NPM_TOKEN", "NODE_AUTH_TOKEN", "TWINE_PASSWORD", "PYPI_API_TOKEN",
+    "MAVEN_CENTRAL_USERNAME", "MAVEN_CENTRAL_TOKEN",
+    "MAVEN_GPG_PRIVATE_KEY", "MAVEN_GPG_PASSPHRASE",
+)
+
+
 def check_publish(arguments, metadata):
     require(os.environ.get("SDK_RELEASE_READY") == "true",
             "SDK_RELEASE_READY must confirm registry ownership, licensing, security contact and protected environment setup")
+    if arguments.registry == "maven":
+        ready = "SDK_MAVEN_CENTRAL_PUBLISHING_READY"
+        require(os.environ.get(ready) == "true",
+                f"{ready} must confirm the Maven Central Portal namespace, token and GPG key setup")
+        pom_meta = metadata.get("ai.cogneris:cogneris-document-ai-sdk", {})
+        require(pom_meta.get("name") == "ai.cogneris:cogneris-document-ai-sdk"
+                and pom_meta.get("version") == arguments.version,
+                "Maven POM identity/version must match release input")
+        require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("GITHUB_REF") == "refs/heads/main",
+                "publication requires a GitHub Actions run on main")
+        require(not any(key in os.environ for key in FORBIDDEN_CREDENTIAL_VARS),
+                "publishing credential environment variables are forbidden in sdk-release.py")
+        print("Local Maven Central publication prerequisites verified.")
+        return
     ready = f"SDK_{arguments.registry.upper()}_TRUSTED_PUBLISHING_READY"
     require(os.environ.get(ready) == "true", f"{ready} must confirm the registry trusted publisher setup")
     if arguments.registry == "npm":
@@ -746,7 +793,7 @@ def check_publish(arguments, metadata):
             "publication requires a GitHub Actions run on main")
     require("ACTIONS_ID_TOKEN_REQUEST_URL" in os.environ and "ACTIONS_ID_TOKEN_REQUEST_TOKEN" in os.environ,
             "GitHub OIDC capability is absent")
-    require(not any(key in os.environ for key in ("NPM_TOKEN", "NODE_AUTH_TOKEN", "TWINE_PASSWORD", "PYPI_API_TOKEN")),
+    require(not any(key in os.environ for key in FORBIDDEN_CREDENTIAL_VARS),
             "long-lived publishing credential environment variables are forbidden")
     print("Local publication prerequisites verified; the registry must still authenticate the OIDC identity.")
 
@@ -761,7 +808,7 @@ def main():
     parser.add_argument("--source")
     parser.add_argument("--python-only", action="store_true")
     parser.add_argument("--integrity-only", action="store_true")
-    parser.add_argument("--registry", choices=("npm", "pypi"))
+    parser.add_argument("--registry", choices=("npm", "pypi", "maven"))
     arguments = parser.parse_args()
     if arguments.command == "check-version":
         source_versions(arguments.version)

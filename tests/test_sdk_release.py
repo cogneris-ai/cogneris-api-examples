@@ -260,6 +260,7 @@ def fixture_bundle(directory, tar_member=None, zip_member=None, licensed=True):
   <metadata>
     <id>Cogneris.DocumentAI</id><version>1.0.1</version><authors>COGNERIS, INC.</authors>
     <license type="expression">Apache-2.0</license>
+    <repository type="git" url="https://github.com/cogneris-ai/cogneris-api-examples.git" />
   </metadata>
 </package>
 """
@@ -279,6 +280,10 @@ def fixture_bundle(directory, tar_member=None, zip_member=None, licensed=True):
             "CognerisJobTerminalException", "CognerisMaxAttemptsException",
         ):
             archive.writestr(f"ai/cogneris/documentai/{facade}.class", class_bytes)
+    with zipfile.ZipFile(directory / "cogneris-document-ai-sdk-1.0.1-sources.jar", "w") as archive:
+        archive.writestr("ai/cogneris/documentai/CognerisClient.java", b"package ai.cogneris.documentai;\n")
+    with zipfile.ZipFile(directory / "cogneris-document-ai-sdk-1.0.1-javadoc.jar", "w") as archive:
+        archive.writestr("index.html", b"<!doctype html><title>Cogneris Document AI SDK</title>\n")
     (directory / "cogneris-document-ai-sdk-1.0.1.pom").write_text("""\
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -532,6 +537,8 @@ class ReleaseArtifactTests(unittest.TestCase):
                 "cogneris_document_ai_sdk-1.0.1-py3-none-any.whl",
                 "Cogneris.DocumentAI.1.0.1.nupkg",
                 "cogneris-document-ai-sdk-1.0.1.jar",
+                "cogneris-document-ai-sdk-1.0.1-sources.jar",
+                "cogneris-document-ai-sdk-1.0.1-javadoc.jar",
                 "cogneris-document-ai-sdk-1.0.1.pom",
             })
             arguments = ["--version", "1.0.1", "--artifacts", str(output),
@@ -708,6 +715,169 @@ class ReleaseArtifactTests(unittest.TestCase):
                              subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.checkout).decode().strip())
             for file in sentinels:
                 self.assertEqual(file.read_bytes(), b"unrelated pre-existing bytes")
+
+    def test_check_publish_maven_enforces_readiness_branch_and_no_secret_leakage(self):
+        with tempfile.TemporaryDirectory(prefix="cogneris-maven-gate-") as directory:
+            arguments = fixture_bundle(Path(directory) / "artifacts")
+            base_env = {
+                key: value for key, value in os.environ.items()
+                if key not in {
+                    "SDK_RELEASE_READY", "SDK_MAVEN_CENTRAL_PUBLISHING_READY",
+                    "GITHUB_ACTIONS", "GITHUB_REF",
+                    "NPM_TOKEN", "NODE_AUTH_TOKEN", "TWINE_PASSWORD", "PYPI_API_TOKEN",
+                    "MAVEN_CENTRAL_USERNAME", "MAVEN_CENTRAL_TOKEN",
+                    "MAVEN_GPG_PRIVATE_KEY", "MAVEN_GPG_PASSPHRASE",
+                }
+            }
+            missing_ready = dict(base_env, SDK_RELEASE_READY="true",
+                                 GITHUB_ACTIONS="true", GITHUB_REF="refs/heads/main")
+            result = self.invoke("check-publish", *arguments, "--registry", "maven",
+                                 environment=missing_ready)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("SDK_MAVEN_CENTRAL_PUBLISHING_READY", result.stderr)
+
+            wrong_branch = dict(missing_ready, SDK_MAVEN_CENTRAL_PUBLISHING_READY="true",
+                                GITHUB_REF="refs/heads/feature")
+            result = self.invoke("check-publish", *arguments, "--registry", "maven",
+                                 environment=wrong_branch)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("main", result.stderr)
+
+            leaked_secret = dict(missing_ready, SDK_MAVEN_CENTRAL_PUBLISHING_READY="true",
+                                 MAVEN_CENTRAL_TOKEN="not-allowed-here")
+            result = self.invoke("check-publish", *arguments, "--registry", "maven",
+                                 environment=leaked_secret)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("forbidden", result.stderr)
+
+            valid = dict(missing_ready, SDK_MAVEN_CENTRAL_PUBLISHING_READY="true")
+            result = self.invoke("check-publish", *arguments, "--registry", "maven",
+                                 environment=valid)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class MavenCentralPublisherTests(unittest.TestCase):
+    def publisher_module(self):
+        script = ROOT / "scripts/publish-maven-central.py"
+        spec = importlib.util.spec_from_file_location("publish_maven_central", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_build_bundle_zip_packages_all_four_artifacts_with_signatures_and_checksums(self):
+        publisher = self.publisher_module()
+        with tempfile.TemporaryDirectory(prefix="cogneris-maven-bundle-test-") as directory:
+            root = Path(directory)
+            artifacts_dir = root / "artifacts"
+            fixture_bundle(artifacts_dir)
+            bundle_zip = root / "bundle.zip"
+
+            def fake_signer(files, private_key, passphrase):
+                self.assertEqual(private_key, "fake-key")
+                self.assertEqual(passphrase, "fake-pass")
+                for file in files:
+                    file.with_name(file.name + ".asc").write_text(
+                        f"-----BEGIN PGP SIGNATURE-----\n{file.name}\n-----END PGP SIGNATURE-----\n",
+                        encoding="ascii",
+                    )
+
+            publisher.build_bundle_zip(
+                "1.0.1", artifacts_dir, bundle_zip,
+                private_key="fake-key", passphrase="fake-pass", signer=fake_signer,
+            )
+            prefix = "ai/cogneris/cogneris-document-ai-sdk/1.0.1/"
+            expected_base = (
+                "cogneris-document-ai-sdk-1.0.1.jar",
+                "cogneris-document-ai-sdk-1.0.1.pom",
+                "cogneris-document-ai-sdk-1.0.1-sources.jar",
+                "cogneris-document-ai-sdk-1.0.1-javadoc.jar",
+            )
+            with zipfile.ZipFile(bundle_zip) as archive:
+                names = set(archive.namelist())
+                expected_names = {
+                    f"{prefix}{base}{suffix}"
+                    for base in expected_base
+                    for suffix in ("", ".asc", ".md5", ".sha1")
+                }
+                self.assertEqual(names, expected_names)
+                for base in expected_base:
+                    raw = archive.read(f"{prefix}{base}")
+                    self.assertEqual(
+                        archive.read(f"{prefix}{base}.md5").decode("ascii"),
+                        hashlib.md5(raw).hexdigest(),
+                    )
+                    self.assertEqual(
+                        archive.read(f"{prefix}{base}.sha1").decode("ascii"),
+                        hashlib.sha1(raw).hexdigest(),
+                    )
+                    self.assertIn("BEGIN PGP SIGNATURE", archive.read(f"{prefix}{base}.asc").decode("ascii"))
+
+    def test_upload_and_poll_authenticate_with_bearer_token_and_wait_until_published(self):
+        import base64
+        import http.server
+        import threading
+
+        publisher = self.publisher_module()
+        expected_auth = "Bearer " + base64.b64encode(b"central-user:central-secret").decode("ascii")
+        observed = {"auth": [], "states": ["VALIDATING", "PUBLISHING", "PUBLISHED"]}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                pass
+
+            def do_POST(self):
+                observed["auth"].append(self.headers.get("Authorization"))
+                length = int(self.headers.get("Content-Length", "0"))
+                body = self.rfile.read(length) if length else b""
+                if self.path.startswith("/upload?"):
+                    observed["upload_path"] = self.path
+                    observed["upload_has_zip"] = b"PK\x03\x04" in body
+                    self.send_response(201)
+                    self.end_headers()
+                    self.wfile.write(b"dep-12345")
+                elif self.path == "/status?id=dep-12345":
+                    state = observed["states"].pop(0)
+                    payload = json.dumps({"deploymentId": "dep-12345", "deploymentState": state}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(payload)
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{server.server_port}"
+            with tempfile.TemporaryDirectory(prefix="cogneris-maven-upload-") as directory:
+                bundle = Path(directory) / "bundle.zip"
+                with zipfile.ZipFile(bundle, "w") as archive:
+                    archive.writestr("ai/cogneris/test.txt", b"ok")
+                deployment_id = publisher.upload_bundle(
+                    bundle,
+                    username="central-user",
+                    token="central-secret",
+                    deployment_name="cogneris-document-ai-sdk-1.0.1",
+                    api_base=base,
+                )
+                self.assertEqual(deployment_id, "dep-12345")
+                self.assertIn("publishingType=AUTOMATIC", observed["upload_path"])
+                self.assertTrue(observed["upload_has_zip"])
+                final = publisher.poll_deployment(
+                    deployment_id,
+                    username="central-user",
+                    token="central-secret",
+                    api_base=base,
+                    interval_seconds=0,
+                    sleep_fn=lambda _: None,
+                )
+                self.assertEqual(final["deploymentState"], "PUBLISHED")
+                self.assertTrue(all(header == expected_auth for header in observed["auth"]))
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":
