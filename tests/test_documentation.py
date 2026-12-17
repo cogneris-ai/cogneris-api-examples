@@ -209,20 +209,24 @@ dotnet add package Cogneris.DocumentAI --version 1.0.1
         ):
             self.assertIn(term, java.group(0), f"Java first-result path is missing: {term}")
 
-    def test_release_documents_exact_five_family_six_file_dry_run(self):
+    def test_release_documents_exact_five_family_eight_file_dry_run(self):
         releasing = (ROOT / "RELEASING.md").read_text()
         for term in (
             "five package families",
-            "six package files",
+            "eight package files",
             "cogneris-ai-document-ai-sdk-1.0.1.tgz",
             "cogneris-ai-document-ai-cli-1.0.1.tgz",
             "cogneris_document_ai_sdk-1.0.1-py3-none-any.whl",
             "Cogneris.DocumentAI.1.0.1.nupkg",
             "cogneris-document-ai-sdk-1.0.1.jar",
+            "cogneris-document-ai-sdk-1.0.1-sources.jar",
+            "cogneris-document-ai-sdk-1.0.1-javadoc.jar",
             "cogneris-document-ai-sdk-1.0.1.pom",
             "full JDK 17 with `javac`",
             "not a full compiler JDK",
-            "No repository workflow publishes to NuGet or Maven Central",
+            "No repository workflow publishes to NuGet",
+            "publish-maven",
+            "SDK_MAVEN_CENTRAL_PUBLISHING_READY",
         ):
             self.assertIn(term, releasing, f"Release policy is missing: {term}")
 

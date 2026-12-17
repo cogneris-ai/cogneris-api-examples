@@ -22,7 +22,9 @@ was published to NuGet.org and verified by public installation on 2026-09-21.
 was published through the Central Portal on 2026-09-21. The public binary, POM,
 sources, and Javadoc matched the approved artifacts; all four PGP signatures
 were verified, and nineteen Java 17 consumer tests passed after a clean public
-installation. No repository workflow publishes to NuGet or Maven Central.
+installation. No repository workflow publishes to NuGet; Maven Central publication
+is automated through the `publish-maven` job in `.github/workflows/release-sdks.yml`
+using the Sonatype Central Portal Publisher API.
 Maven Central versions are immutable: do not upload `0.1.0` again. Future Java
 releases require a new version, signed artifacts, and a separately verified
 Central Portal publication.
@@ -52,7 +54,7 @@ without regenerating and checking the committed SDK output.
 `.github/workflows/release-sdks.yml` accepts only a manual `workflow_dispatch`.
 Supply the exact SemVer already committed in all five package families (currently
 `1.0.1`, without a `v` prefix). The default `dry_run: true` executes public
-validation scripts, builds the six package files below, installs those exact
+validation scripts, builds the eight package files below, installs those exact
 artifacts in fresh package-only consumers, and uploads them with a SHA-256
 manifest for 14 days:
 
@@ -61,10 +63,13 @@ manifest for 14 days:
 - `cogneris_document_ai_sdk-1.0.1-py3-none-any.whl`
 - `Cogneris.DocumentAI.1.0.1.nupkg`
 - `cogneris-document-ai-sdk-1.0.1.jar`
+- `cogneris-document-ai-sdk-1.0.1-sources.jar`
+- `cogneris-document-ai-sdk-1.0.1-javadoc.jar`
 - `cogneris-document-ai-sdk-1.0.1.pom`
 
-The Java JAR and its POM metadata sidecar are one package family, so the dry run
-produces exactly five package families and six package files.
+The Java binary JAR, sources JAR, Javadoc JAR, and POM metadata sidecar are one
+package family, so the dry run produces exactly five package families and eight
+package files.
 It requires no publishing credentials or OIDC permission. Dry runs upload unsigned
 integrity metadata; they do not claim a signed provenance attestation.
 
@@ -79,9 +84,10 @@ These are the currently tested Python minors within the package's declared
 Build outputs include an immutable Actions artifact ID and the manifest digest.
 Consumers require that exact ID, independently compare the manifest digest, verify
 all package digests, source commit, names, versions, and the CLI's exact SDK
-dependency. npm/PyPI publication jobs do not rebuild or install package code;
-they publish the verified tarballs or a byte-for-byte copy of the verified
-wheel. There are no NuGet or Maven Central publication jobs.
+dependency. Publication jobs do not rebuild or install package code: npm and PyPI
+publish the verified tarballs or wheel, and Maven Central signs and uploads the
+verified Java JAR, sources JAR, Javadoc JAR, and POM bundle. There is no NuGet
+publication job.
 
 ## External gates before a real release
 
@@ -108,35 +114,47 @@ An owner must complete these steps outside this workflow:
    `cogneris-document-ai-sdk`, this repository, `release-sdks.yml`, and environment
    `sdk-release`. Set `SDK_PYPI_TRUSTED_PUBLISHING_READY` to `true` only after the
    registry configuration is complete.
+4. For Maven Central (Sonatype Central Portal), confirm ownership of the
+   `ai.cogneris` namespace, generate a Central Portal user token, and publish the
+   signing GPG public key to a public keyserver (`keyserver.ubuntu.com` or
+   `keys.openpgp.org`). Store `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_TOKEN`,
+   `MAVEN_GPG_PRIVATE_KEY` (ASCII-armored private key), and `MAVEN_GPG_PASSPHRASE`
+   as secrets in the protected `sdk-release` GitHub environment, then set the
+   environment variable `SDK_MAVEN_CENTRAL_PUBLISHING_READY` to `true`.
 
-The `registry` input selects `all` (default), `npm`, or `pypi`. Select only a
+The `registry` input selects `all` (default), `npm`, `pypi`, or `maven`. Select only a
 registry where the exact release version is not yet published and its prerequisites
 are complete. Version `1.0.1` (OpenAPI contract `2026-10-30`) is already published
 to npm and PyPI: do not dispatch a real release (`dry_run: false`) for `0.1.0`
-or `1.0.1` to those registries. On 2026-11-17 the NuGet and Maven Central paths
-for `1.0.1` returned 404; their publication is separate and requires the owner
-gates above, including confirming Apache-2.0 authorization for the exact source
-commit and verifying the artifacts to be published. Dry-run validation remains
-supported. Use a single-registry selection for an owner-reviewed partial-release
-recovery. Every selection
+or `1.0.1` to those registries. To publish `1.0.1` to Maven Central without
+re-publishing npm or PyPI, dispatch `release-sdks.yml` on `main` with
+`version: 1.0.1`, `registry: maven`, and `dry_run: false`. NuGet publication
+remains separate and requires the owner gates above, including confirming
+Apache-2.0 authorization for the exact source commit and verifying the artifacts
+to be published. Dry-run validation remains supported. Use a single-registry
+selection for an owner-reviewed partial-release recovery. Every selection
 still builds and verifies all package families and runs the full Python matrix;
 unselected publication jobs are skipped before requesting environment approval.
 
 Real jobs require `dry_run: false`, the `main` ref, successful build and all Python
-compatibility jobs, and the protected environment. They alone receive
-`id-token: write`. No long-lived tokens, secret inputs, or fallback credentials
-are configured. npm requires CLI >=11.5.1, a GitHub-hosted runner, and matching
-repository metadata; PyPI authenticates through the pinned PyPA publishing action.
-The registry's OIDC exchange is the final authority and fails if its trusted
-publisher configuration does not match. Readiness variables are owner declarations,
+compatibility jobs, and the protected environment. npm and PyPI jobs alone receive
+`id-token: write` and use no long-lived tokens or fallback credentials. The Maven
+Central job receives only `contents: read` and scopes the Central Portal token and
+GPG signing key secrets exclusively to `scripts/publish-maven-central.py` after
+`scripts/sdk-release.py` verifies artifact integrity and readiness flags. npm
+requires CLI >=11.5.1, a GitHub-hosted runner, and matching repository metadata;
+PyPI authenticates through the pinned PyPA publishing action. The registry's OIDC
+exchange (npm/PyPI) or Central Portal token and PGP signature verification
+(Maven Central) is the final authority. Readiness variables are owner declarations,
 not proof that a remote publisher is configured. npm's OIDC status cannot be tested
 with `npm whoami`.
 
-The workflow publishes npm packages with provenance and PyPI packages with PEP 740 attestations. No GitHub
-attestation permission is requested because no GitHub attestation API is used.
-The two registry jobs are independent: a release can partially succeed, and an
-already published version is not overwritten or silently skipped. Resolve a
-partial release with an owner-reviewed recovery decision.
+The workflow publishes npm packages with provenance, PyPI packages with PEP 740
+attestations, and Maven Central bundles with detached GPG signatures (`.asc`) and
+`.md5`/`.sha1` checksums. No GitHub attestation permission is requested because no
+GitHub attestation API is used. The registry jobs are independent: a release can
+partially succeed, and an already published version is not overwritten or silently
+skipped. Resolve a partial release with an owner-reviewed recovery decision.
 
 Local artifact checks (no registry publication):
 

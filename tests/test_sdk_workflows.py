@@ -178,6 +178,36 @@ def expected_jobs(release):
                 "runs-on": "ubuntu-latest", "permissions": {"contents": "read", "id-token": "write"},
                 "env": env, "steps": steps,
             }
+        jobs["publish-maven"] = {
+            "if": "${{ inputs.dry_run == false && github.ref == 'refs/heads/main' && "
+                  "(inputs.registry == 'all' || inputs.registry == 'maven') }}",
+            "needs": ["build", "python-compatibility"], "environment": "sdk-release",
+            "runs-on": "ubuntu-latest", "permissions": READ_ONLY,
+            "env": dict(
+                PYTHON_ENV,
+                RELEASE_VERSION=version,
+                MANIFEST_SHA256="${{ needs.build.outputs.manifest-sha256 }}",
+                SDK_RELEASE_READY="${{ vars.SDK_RELEASE_READY }}",
+                SDK_MAVEN_CENTRAL_PUBLISHING_READY="${{ vars.SDK_MAVEN_CENTRAL_PUBLISHING_READY }}",
+            ),
+            "steps": [
+                checkout_step(),
+                python_step(),
+                download_step(build),
+                command("python scripts/sdk-release.py verify " + ARTIFACT_ARGUMENTS + " --integrity-only\n"
+                        "python scripts/sdk-release.py check-publish " + ARTIFACT_ARGUMENTS + " --registry maven"),
+                command(
+                    'python scripts/publish-maven-central.py --version "$RELEASE_VERSION" '
+                    '--artifacts "$RUNNER_TEMP/sdk-release"',
+                    env={
+                        "MAVEN_CENTRAL_USERNAME": "${{ secrets.MAVEN_CENTRAL_USERNAME }}",
+                        "MAVEN_CENTRAL_TOKEN": "${{ secrets.MAVEN_CENTRAL_TOKEN }}",
+                        "MAVEN_GPG_PRIVATE_KEY": "${{ secrets.MAVEN_GPG_PRIVATE_KEY }}",
+                        "MAVEN_GPG_PASSPHRASE": "${{ secrets.MAVEN_GPG_PASSPHRASE }}",
+                    },
+                ),
+            ],
+        }
     return jobs
 
 
@@ -194,7 +224,7 @@ def contract(document, source, release):
         assert inputs == {"version": {"required": True, "type": "string"},
                           "dry_run": {"required": True, "type": "boolean", "default": True},
                           "registry": {"required": True, "type": "choice", "default": "all",
-                                       "options": ["all", "npm", "pypi"]}}
+                                       "options": ["all", "npm", "pypi", "maven"]}}
         assert document["concurrency"] == {"group": "sdk-release", "cancel-in-progress": False}
     else:
         assert document["on"] == {"pull_request": None, "push": {"branches": ["main"]}}
@@ -266,6 +296,8 @@ class SdkWorkflowTests(unittest.TestCase):
             lambda d: d["jobs"]["build"].update(permissions={"contents": "read", "id-token": "write"}),
             lambda d: d["jobs"]["publish-npm"].update({"if": "${{ always() }}"}),
             lambda d: d["jobs"]["publish-pypi"].pop("environment"),
+            lambda d: d["jobs"]["publish-maven"].pop("environment"),
+            lambda d: d["jobs"]["publish-maven"].update(permissions={"contents": "read", "id-token": "write"}),
             lambda d: d["jobs"]["publish-npm"].update(needs=["build"]),
             lambda d: d["on"]["workflow_dispatch"]["inputs"]["dry_run"].update(default=False),
             lambda d: d["jobs"]["build"]["steps"][0].update(uses="actions/checkout@main"),
