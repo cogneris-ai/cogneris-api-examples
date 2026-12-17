@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1
+
+Coordinated source version `1.0.1` across the TypeScript, Python, C# and Java SDKs and the
+CLI, generated from the same OpenAPI contract `2026-10-30` as 1.0.0. The published 1.0.0
+artifact was built from [#77](https://github.com/cogneris-ai/cogneris-api-examples/pull/77); the only change to the Python package since then is
+documentation in the generated code: the `split_document` docstrings state the 32 MB limit
+of `/Document/split` (XTRAK-2877, [#79](https://github.com/cogneris-ai/cogneris-api-examples/pull/79)). No field, type or parsing change.
+XTRAK-1615. Main PR: [#96](https://github.com/cogneris-ai/cogneris-api-examples/pull/96).
+
 ## 1.0.0
 
 Generated from OpenAPI contract `2026-10-30`. Compatibility impact: **major**.
